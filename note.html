@@ -11,6 +11,21 @@
       padding: 40px 20px;
     }
 
+    .deck-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      max-width: 720px;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .deck-stage {
+      max-width: 620px;
+      width: 100%;
+    }
+
     .note-card {
       max-width: 620px;
       text-align: left;
@@ -41,6 +56,72 @@
       cursor: pointer;
       font-family: inherit;
     }
+
+    .date-card {
+      max-width: 620px;
+      width: 100%;
+      padding: 56px 40px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .date-heading {
+      color: #8a1c52;
+      font-size: 32px;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .deck-stage.show-date .note-card {
+      display: none;
+    }
+
+    .deck-stage.show-date .date-card {
+      display: flex;
+      box-shadow: 0 22px 48px rgba(214, 51, 132, 0.25);
+    }
+
+    .external-arrow {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid #ffb6c1;
+      background: rgba(255, 255, 255, 0.95);
+      color: #d63384;
+      font-size: 21px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(214, 51, 132, 0.2);
+    }
+
+    .external-arrow:hover,
+    .external-arrow:focus-visible {
+      background: #ff69b4;
+      color: #ffffff;
+    }
+
+    .deck-wrapper.on-date .arrow-right {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .deck-wrapper:not(.on-date) .arrow-left {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .deck-wrapper {
+        flex-direction: column;
+        gap: 14px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -49,30 +130,61 @@
   <div class="petal petal-3">&#10047;</div>
   <div class="petal petal-4">&#10048;</div>
 
-  <main class="card note-card">
-    <div class="flower-top">&#10048; &#10047; &#10048;</div>
-    <p class="note-body" id="noteBody">
-      I know I'm not very good at expressing myself, I know I'm not very romantic, but I still want you to know how much I care about you. I think this whole idea is cheesy and dumb and this will probably just rot on my computer never to be seen by you, or anyone else. A whole website and still I lack the nerve to describe to you how important the time I spend with you is- the best I can do is post into the void. Hoping one day you will see just how much you mean to me. At first I thought I would see you once, that I wouldn't like you, and I would move on with my life like nothing happened. Then I saw you a second time, then a third, and then a forth, what I thought would end at day one continues on. I'm so glad I met you and I'm so grateful you're in my life. From the slight smirk you have in your smile to your questionable takes on certain political topics. You never fail to make me laugh and you never stop making my day. I love you.
-    </p>
-    <div class="note-actions">
-      <a href="index.html" class="btn">back to start</a>
-      <button type="button" class="btn btn-secondary" id="translateBtn">translate to spanish</button>
+  <div class="deck-wrapper" id="deckWrapper">
+    <button type="button" class="external-arrow arrow-left" id="backNoteBtn" aria-label="Back to note card">&#8592;</button>
+
+    <div class="deck-stage" id="deckStage">
+      <main class="card note-card">
+        <div class="flower-top">&#10048; &#10047; &#10048;</div>
+        <p class="note-body" id="noteBody">
+          I know I'm not very good at expressing myself, I know I'm not very romantic, but I still want you to know how much I care about you. I think this whole idea is cheesy and dumb and this will probably just rot on my computer never to be seen by you, or anyone else. A whole website and still I lack the nerve to describe to you how important the time I spend with you is- the best I can do is post into the void. Hoping one day you will see just how much you mean to me. At first I thought I would see you once, that I wouldn't like you, and I would move on with my life like nothing happened. Then I saw you a second time, then a third, and then a forth, what I thought would end at day one continues on. I'm so glad I met you and I'm so grateful you're in my life. From the slight smirk you have in your smile to your questionable takes on certain political topics. You never fail to make me laugh and you never stop making my day. I love you.
+        </p>
+        <div class="note-actions">
+          <a href="index.html" class="btn">back to start</a>
+          <button type="button" class="btn btn-secondary" id="translateBtn">translate to spanish</button>
+        </div>
+      </main>
+
+      <aside class="card date-card" id="dateCard" aria-hidden="true">
+        <div class="flower-top">&#10048; &#10047; &#10048;</div>
+        <p class="date-heading">November 28th, 2026</p>
+        <div class="flower-bottom">&#10047;</div>
+      </aside>
     </div>
-  </main>
+
+    <button type="button" class="external-arrow arrow-right" id="toDateBtn" aria-label="Show November 28th, 2026 card">&#8594;</button>
+  </div>
 
   <script>
     const noteBodyEl = document.getElementById("noteBody");
     const translateBtn = document.getElementById("translateBtn");
+    const deckWrapperEl = document.getElementById("deckWrapper");
+    const deckStageEl = document.getElementById("deckStage");
+    const toDateBtn = document.getElementById("toDateBtn");
+    const backNoteBtn = document.getElementById("backNoteBtn");
+    const dateCardEl = document.getElementById("dateCard");
 
     const englishText = noteBodyEl.textContent.trim();
     const spanishText =
-      "Sé que no se me da muy bien expresarme, sé que no soy muy romántico, pero aun así quiero que sepas cuánto me importas. Creo que toda esta idea es cursi y tonta y probablemente solo se quede pudriéndose en mi computadora sin que tú, ni nadie más, la vea jamás. Todo un sitio web y aun así me falta el valor para describirte lo importante que es el tiempo que paso contigo; lo mejor que puedo hacer es publicarlo al vacío. Esperando que algún día veas cuánto significas para mí. Al principio pensé que te vería una vez, que no me caerías bien y que seguiría con mi vida como si nada hubiera pasado. Luego te vi una segunda vez, luego una tercera y luego una cuarta; lo que pensé que terminaría en el primer día sigue adelante. Me alegra tanto haberte conocido y estoy muy agradecido de que estés en mi vida. Desde esa sonrisita que tienes hasta tus opiniones cuestionables sobre ciertos temas políticos. Nunca dejas de hacerme reír y nunca dejas de alegrarme el día. Te amo.";
+      "Sé que no se me da muy bien expresarme, sé que no soy muy romántico, pero aun así quiero que sepas cuánto me importas. Creo que toda esta idea es cursi y tonta y probablemente solo se quede pudriéndose en mi computadora sin que tú, ni nadie más, la vea jamás. Todo un sitio web y aun así me falta el valor para describirte lo importante que es el tiempo que paso contigo; lo mejor que puedo hacer es publicarlo al vacío. Esperando que algún día veas cuánto significas para mí. Al principio pensé que te vería una vez, que no me caerías bien y que seguiría con mi vida como si nada hubiera pasado. Luego te vi una segunda vez, luego una tercera y luego una cuarta; lo que pensé que terminaría en day one sigue adelante. Me alegra tanto haberte conocido y estoy muy agradecido de que estés en mi vida. Desde esa sonrisita que tienes hasta tus opiniones cuestionables sobre ciertos temas políticos. Nunca dejas de hacerme reír y nunca dejas de alegrarme el día. Te amo.";
     let isSpanish = false;
 
     translateBtn.addEventListener("click", () => {
       isSpanish = !isSpanish;
       noteBodyEl.textContent = isSpanish ? spanishText : englishText;
       translateBtn.textContent = isSpanish ? "translate to english" : "translate to spanish";
+    });
+
+    toDateBtn.addEventListener("click", () => {
+      deckWrapperEl.classList.add("on-date");
+      deckStageEl.classList.add("show-date");
+      dateCardEl.setAttribute("aria-hidden", "false");
+    });
+
+    backNoteBtn.addEventListener("click", () => {
+      deckWrapperEl.classList.remove("on-date");
+      deckStageEl.classList.remove("show-date");
+      dateCardEl.setAttribute("aria-hidden", "true");
     });
   </script>
 </body>
