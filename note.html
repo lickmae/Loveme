@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Note For You</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      overflow-y: auto;
+      padding: 40px 20px;
+    }
+
+    .note-card {
+      max-width: 620px;
+      text-align: left;
+      padding: 42px 38px;
+    }
+
+    .note-card .flower-top {
+      text-align: center;
+    }
+
+    .note-body {
+      color: #8a1c52;
+      font-size: 18px;
+      line-height: 1.85;
+      margin-bottom: 30px;
+    }
+
+    .note-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #f48fb1, #d63384);
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="petal petal-1">&#10047;</div>
+  <div class="petal petal-2">&#10048;</div>
+  <div class="petal petal-3">&#10047;</div>
+  <div class="petal petal-4">&#10048;</div>
+
+  <main class="card note-card">
+    <div class="flower-top">&#10048; &#10047; &#10048;</div>
+    <p class="note-body" id="noteBody">
+      I know I'm not very good at expressing myself, I know I'm not very romantic, but I still want you to know how much I care about you. I think this whole idea is cheesy and dumb and this will probably just rot on my computer never to be seen by you, or anyone else. A whole website and still I lack the nerve to describe to you how important the time I spend with you is- the best I can do is post into the void. Hoping one day you will see just how much you mean to me. At first I thought I would see you once, that I wouldn't like you, and I would move on with my life like nothing happened. Then I saw you a second time, then a third, and then a forth, what I thought would end at day one continues on. I'm so glad I met you and I'm so grateful you're in my life. From the slight smirk you have in your smile to your questionable takes on certain political topics. You never fail to make me laugh and you never stop making my day. I love you.
+    </p>
+    <div class="note-actions">
+      <a href="index.html" class="btn">back to start</a>
+      <button type="button" class="btn btn-secondary" id="translateBtn">translate to spanish</button>
+    </div>
+  </main>
+
+  <script>
+    const noteBodyEl = document.getElementById("noteBody");
+    const translateBtn = document.getElementById("translateBtn");
+
+    const englishText = noteBodyEl.textContent.trim();
+    const spanishText =
+      "Sé que no se me da muy bien expresarme, sé que no soy muy romántico, pero aun así quiero que sepas cuánto me importas. Creo que toda esta idea es cursi y tonta y probablemente solo se quede pudriéndose en mi computadora sin que tú, ni nadie más, la vea jamás. Todo un sitio web y aun así me falta el valor para describirte lo importante que es el tiempo que paso contigo; lo mejor que puedo hacer es publicarlo al vacío. Esperando que algún día veas cuánto significas para mí. Al principio pensé que te vería una vez, que no me caerías bien y que seguiría con mi vida como si nada hubiera pasado. Luego te vi una segunda vez, luego una tercera y luego una cuarta; lo que pensé que terminaría en el primer día sigue adelante. Me alegra tanto haberte conocido y estoy muy agradecido de que estés en mi vida. Desde esa sonrisita que tienes hasta tus opiniones cuestionables sobre ciertos temas políticos. Nunca dejas de hacerme reír y nunca dejas de alegrarme el día. Te amo.";
+    let isSpanish = false;
+
+    translateBtn.addEventListener("click", () => {
+      isSpanish = !isSpanish;
+      noteBodyEl.textContent = isSpanish ? spanishText : englishText;
+      translateBtn.textContent = isSpanish ? "translate to english" : "translate to spanish";
+    });
+  </script>
+</body>
+</html>

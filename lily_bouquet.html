@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Lily Bouquet</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #040406;
+      color: #f4f4f6;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    #scene {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    pre#bouquet {
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(6px, 0.92vw, 11px);
+      line-height: 1.0;
+      letter-spacing: 0.03em;
+      white-space: pre;
+      user-select: none;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.14);
+    }
+
+    .after-bloom {
+      margin-top: 18px;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .after-bloom.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .more-text {
+      color: #ffd3e1;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .next-btn {
+      display: inline-block;
+      background: #ff69b4;
+      color: #ffffff;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 10px 24px;
+      border-radius: 999px;
+    }
+
+    .next-btn:hover {
+      background: #d63384;
+    }
+
+    .replay-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e5e7eb;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .replay-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <div id="scene">
+    <pre id="bouquet"></pre>
+  </div>
+
+  <div class="after-bloom" id="afterBloom">
+    <p class="more-text">but wait... theres more</p>
+    <a href="heart.html" class="next-btn">click me</a>
+  </div>
+
+  <button class="replay-btn" id="replayBtn" type="button">Replay</button>
+
+  <script>
+    const ROWS = 82;
+    const COLS = 124;
+    const CHAR_RAMP = " .:-=+*#%@";
+
+    const bouquetEl = document.getElementById("bouquet");
+    const replayBtn = document.getElementById("replayBtn");
+    const afterBloomEl = document.getElementById("afterBloom");
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    const STEMS = [
+      { id: 0, baseX: 61, topX: 60, baseY: 78, topY: 22, bend: -4, bloomStart: 0.30, flower: { size: 15.2, tilt: -0.08, hue: [255, 24, 54], mid: [255, 95, 112], throat: [135, 12, 28], anther: [255, 225, 45] } },
+      { id: 1, baseX: 60, topX: 38, baseY: 78, topY: 36, bend: -10, bloomStart: 0.35, flower: { size: 14.5, tilt: -0.48, hue: [255, 46, 175], mid: [255, 145, 215], throat: [165, 14, 95], anther: [255, 215, 50] } },
+      { id: 2, baseX: 63, topX: 83, baseY: 78, topY: 38, bend: 9, bloomStart: 0.38, flower: { size: 14.8, tilt: 0.42, hue: [255, 250, 236], mid: [255, 214, 172], throat: [185, 215, 68], anther: [255, 140, 20] } },
+      { id: 3, baseX: 62, topX: 59, baseY: 78, topY: 50, bend: -3, bloomStart: 0.42, flower: { size: 14.0, tilt: 0.16, hue: [255, 152, 22], mid: [255, 215, 72], throat: [175, 42, 10], anther: [255, 55, 20] } },
+      { id: 4, baseX: 60, topX: 33, baseY: 78, topY: 20, bend: -8, bloomStart: 0.44, flower: { size: 12.6, tilt: -0.35, hue: [255, 118, 138], mid: [255, 185, 195], throat: [175, 35, 65], anther: [255, 215, 60] } },
+      { id: 5, baseX: 63, topX: 90, baseY: 78, topY: 23, bend: 8, bloomStart: 0.46, flower: { size: 12.8, tilt: 0.38, hue: [225, 45, 165], mid: [250, 125, 205], throat: [120, 18, 85], anther: [255, 210, 55] } },
+      { id: 6, baseX: 61, topX: 47, baseY: 78, topY: 11, bend: -6, bloomStart: 0.48, flower: { size: 11.8, tilt: -0.22, hue: [255, 218, 95], mid: [255, 242, 165], throat: [165, 145, 40], anther: [255, 115, 25] } },
+      { id: 7, baseX: 62, topX: 74, baseY: 78, topY: 11, bend: 5, bloomStart: 0.50, flower: { size: 11.8, tilt: 0.24, hue: [250, 38, 88], mid: [255, 118, 148], throat: [135, 18, 48], anther: [255, 220, 50] } },
+      { id: 8, baseX: 59, topX: 22, baseY: 78, topY: 46, bend: -11, bloomStart: 0.52, flower: { size: 12.4, tilt: -0.58, hue: [255, 205, 32], mid: [255, 238, 105], throat: [145, 155, 35], anther: [255, 95, 20] } },
+      { id: 9, baseX: 64, topX: 101, baseY: 78, topY: 47, bend: 10, bloomStart: 0.54, flower: { size: 12.4, tilt: 0.55, hue: [240, 24, 48], mid: [255, 92, 105], throat: [125, 12, 24], anther: [255, 215, 45] } },
+      { id: 10, baseX: 60, topX: 37, baseY: 78, topY: 56, bend: -7, bloomStart: 0.56, flower: { size: 11.6, tilt: -0.32, hue: [245, 110, 195], mid: [255, 175, 225], throat: [145, 30, 105], anther: [255, 220, 55] } },
+      { id: 11, baseX: 63, topX: 85, baseY: 78, topY: 56, bend: 7, bloomStart: 0.58, flower: { size: 11.6, tilt: 0.34, hue: [255, 115, 58], mid: [255, 185, 125], throat: [165, 35, 20], anther: [255, 225, 55] } }
+    ];
+
+    const LEAVES = [
+      { cx: 43, cy: 68, rx: 14.0, ry: 2.8, angle: -0.34, delay: 0.12, shade: [85, 198, 55] },
+      { cx: 80, cy: 67, rx: 14.5, ry: 2.9, angle: 0.32, delay: 0.14, shade: [95, 212, 62] },
+      { cx: 38, cy: 60, rx: 13.0, ry: 2.5, angle: -0.44, delay: 0.18, shade: [70, 178, 45] },
+      { cx: 85, cy: 59, rx: 13.0, ry: 2.5, angle: 0.42, delay: 0.20, shade: [78, 188, 50] },
+      { cx: 46, cy: 52, rx: 11.5, ry: 2.3, angle: -0.28, delay: 0.22, shade: [105, 220, 68] },
+      { cx: 77, cy: 51, rx: 11.5, ry: 2.3, angle: 0.28, delay: 0.24, shade: [88, 202, 56] },
+      { cx: 52, cy: 42, rx: 10.0, ry: 2.0, angle: -0.22, delay: 0.26, shade: [82, 192, 52] },
+      { cx: 71, cy: 43, rx: 10.0, ry: 2.0, angle: 0.24, delay: 0.27, shade: [74, 180, 48] },
+      { cx: 56, cy: 74, rx: 15.5, ry: 3.0, angle: -0.15, delay: 0.10, shade: [65, 168, 42] },
+      { cx: 68, cy: 74, rx: 15.5, ry: 3.0, angle: 0.18, delay: 0.11, shade: [78, 188, 50] },
+      { cx: 33, cy: 67, rx: 11.5, ry: 2.2, angle: -0.52, delay: 0.16, shade: [75, 182, 48] },
+      { cx: 90, cy: 66, rx: 11.5, ry: 2.2, angle: 0.50, delay: 0.17, shade: [82, 192, 52] }
+    ];
+
+    function getStemPoint(stem, t) {
+      const x0 = stem.baseX;
+      const y0 = stem.baseY;
+      const x2 = stem.topX;
+      const y2 = stem.topY;
+      const x1 = lerp(x0, x2, 0.5) + stem.bend;
+      const y1 = lerp(y0, y2, 0.55);
+
+      const u = 1 - t;
+      return {
+        x: u * u * x0 + 2 * u * t * x1 + t * t * x2,
+        y: u * u * y0 + 2 * u * t * y1 + t * t * y2
+      };
+    }
+
+    function renderFrame(progress) {
+      const gridCh = Array.from({ length: ROWS }, () => Array(COLS).fill(" "));
+      const gridCol = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      const gridZ = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+
+      function plot(x, y, intensity, rgb, z = 0) {
+        const ix = Math.round(x);
+        const iy = Math.round(y);
+        if (ix < 0 || ix >= COLS || iy < 0 || iy >= ROWS) return;
+        if (z < gridZ[iy][ix]) return;
+
+        const clampedI = clamp(intensity, 0, 1);
+        if (clampedI <= 0.05) return;
+
+        const idx = Math.min(
+          CHAR_RAMP.length - 1,
+          Math.floor(clampedI * (CHAR_RAMP.length - 1))
+        );
+        const ch = CHAR_RAMP[idx];
+        if (ch === " ") return;
+
+        const boost = 0.68 + 0.55 * clampedI;
+        const r = Math.round(clamp(rgb[0] * boost, 0, 255));
+        const g = Math.round(clamp(rgb[1] * boost, 0, 255));
+        const b = Math.round(clamp(rgb[2] * boost, 0, 255));
+
+        gridCh[iy][ix] = ch;
+        gridCol[iy][ix] = `rgb(${r},${g},${b})`;
+        gridZ[iy][ix] = z;
+      }
+
+      const stemGrowth = smoothstep(0.02, 0.44, progress);
+      for (const stem of STEMS) {
+        const steps = 110;
+        for (let i = 0; i <= steps; i++) {
+          const u = i / steps;
+          if (u > stemGrowth) break;
+          const pt = getStemPoint(stem, u);
+          const gShift = (stem.id % 3) * 14;
+          plot(pt.x, pt.y, 0.9, [68 + gShift, 185 + gShift, 48], 1);
+        }
+      }
+
+      for (const leaf of LEAVES) {
+        const lp = smoothstep(leaf.delay, leaf.delay + 0.22, progress);
+        if (lp <= 0) continue;
+
+        const cosA = Math.cos(leaf.angle);
+        const sinA = Math.sin(leaf.angle);
+        const curRx = leaf.rx * lp;
+        const curRy = leaf.ry * lp;
+
+        const minX = Math.floor(leaf.cx - curRx - 2);
+        const maxX = Math.ceil(leaf.cx + curRx + 2);
+        const minY = Math.floor(leaf.cy - curRx - 2);
+        const maxY = Math.ceil(leaf.cy + curRx + 2);
+
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - leaf.cx;
+            const dy = y - leaf.cy;
+            const lx = dx * cosA + dy * sinA;
+            const ly = -dx * sinA + dy * cosA;
+
+            const taper = Math.max(0, 1 - Math.pow(lx / Math.max(1, curRx), 2));
+            const halfH = Math.max(0.65, curRy * Math.sqrt(taper));
+            const arch = Math.pow(lx / Math.max(1, curRx), 2) * 1.8;
+            const distY = Math.abs(ly + arch);
+
+            if (Math.abs(lx) <= curRx && distY <= halfH) {
+              const rib = 1 - Math.min(1, distY / halfH) * 0.4;
+              plot(x, y, rib * lp, leaf.shade, 2);
+            }
+          }
+        }
+      }
+
+      for (let sIdx = 0; sIdx < STEMS.length; sIdx++) {
+        const stem = STEMS[sIdx];
+        const bp = smoothstep(stem.bloomStart, stem.bloomStart + 0.30, progress);
+        if (bp <= 0) continue;
+
+        const tip = getStemPoint(stem, 1);
+        const f = stem.flower;
+        const baseZ = 10 + (STEMS.length - sIdx);
+
+        const petalCount = 6;
+        for (let p = 0; p < petalCount; p++) {
+          const isInner = p % 2 === 1;
+          const pAngle = f.tilt + (p * Math.PI * 2) / petalCount;
+          const pLen = f.size * (isInner ? 1.05 : 0.96) * (0.2 + 0.8 * bp);
+          const pMaxW = f.size * (isInner ? 0.34 : 0.27) * (0.25 + 0.75 * bp);
+
+          const cosP = Math.cos(pAngle);
+          const sinP = Math.sin(pAngle);
+
+          const box = Math.ceil(pLen + pMaxW + 2);
+          for (let dy = -box; dy <= box; dy++) {
+            for (let dx = -box; dx <= box; dx++) {
+              const ux = dx * 0.88;
+              const uy = dy * 1.35;
+
+              const u = ux * cosP + uy * sinP;
+              const v = -ux * sinP + uy * cosP;
+
+              if (u < -0.5 || u > pLen) continue;
+              const t = clamp(u / Math.max(1, pLen), 0, 1);
+
+              const widthEnv = Math.sin(Math.pow(t, 0.72) * Math.PI) * (1 - 0.28 * t);
+              const halfW = Math.max(0.45, pMaxW * widthEnv);
+
+              const curl = Math.pow(t, 2.4) * 0.9 * (p % 2 === 0 ? 1 : -1);
+              const distFromMidrib = Math.abs(v - curl);
+
+              if (distFromMidrib <= halfW) {
+                const midribGlow = 1 - Math.pow(distFromMidrib / halfW, 1.8) * 0.42;
+
+                let rgb;
+                if (t < 0.35) {
+                  const k = t / 0.35;
+                  rgb = [
+                    lerp(f.throat[0], f.mid[0], k),
+                    lerp(f.throat[1], f.mid[1], k),
+                    lerp(f.throat[2], f.mid[2], k)
+                  ];
+                } else {
+                  const k = (t - 0.35) / 0.65;
+                  rgb = [
+                    lerp(f.mid[0], f.hue[0], k),
+                    lerp(f.mid[1], f.hue[1], k),
+                    lerp(f.mid[2], f.hue[2], k)
+                  ];
+                }
+
+                const speckle =
+                  t > 0.16 &&
+                  t < 0.48 &&
+                  distFromMidrib < halfW * 0.65 &&
+                  Math.abs(Math.sin(u * 3.7 + v * 5.1)) > 0.92;
+                if (speckle) {
+                  rgb = [
+                    Math.max(40, rgb[0] * 0.45),
+                    Math.max(15, rgb[1] * 0.3),
+                    Math.max(15, rgb[2] * 0.3)
+                  ];
+                }
+
+                const petalZ = baseZ + (isInner ? 1.5 : 0.5) + (1 - t) * 0.4;
+                plot(tip.x + dx, tip.y + dy, midribGlow * bp, rgb, petalZ);
+              }
+            }
+          }
+        }
+
+        if (bp > 0.35) {
+          const stamenProg = smoothstep(0.35, 1.0, bp);
+          const stamenCount = 5;
+          for (let s = 0; s < stamenCount; s++) {
+            const sAngle = f.tilt + 0.35 + (s * Math.PI * 2) / stamenCount;
+            const sLen = f.size * 0.44 * stamenProg;
+            const steps = 11;
+            for (let k = 1; k <= steps; k++) {
+              const st = k / steps;
+              const sx = tip.x + Math.cos(sAngle) * sLen * st * 1.15;
+              const sy = tip.y + Math.sin(sAngle) * sLen * st * 0.72 - st * 0.5;
+              const isTip = k >= steps - 1;
+              plot(
+                sx,
+                sy,
+                isTip ? 1.0 : 0.75,
+                isTip ? f.anther : [230, 255, 140],
+                baseZ + 3
+              );
+            }
+          }
+        }
+      }
+
+      let out = "";
+      for (let y = 0; y < ROWS; y++) {
+        let rowHtml = "";
+        let curColor = null;
+        let buf = "";
+
+        for (let x = 0; x < COLS; x++) {
+          const ch = gridCh[y][x];
+          const col = ch === " " ? null : gridCol[y][x];
+          if (col !== curColor) {
+            if (buf.length > 0) {
+              rowHtml += curColor ? `<span style="color:${curColor}">${buf}</span>` : buf;
+              buf = "";
+            }
+            curColor = col;
+          }
+          buf += ch;
+        }
+        if (buf.length > 0) {
+          rowHtml += curColor ? `<span style="color:${curColor}">${buf}</span>` : buf;
+        }
+        out += rowHtml + (y < ROWS - 1 ? "\n" : "");
+      }
+
+      bouquetEl.innerHTML = out;
+    }
+
+    let animId = null;
+    let startTime = null;
+    const DURATION_MS = 4500;
+
+    function tick(now) {
+      if (!startTime) startTime = now;
+      const elapsed = now - startTime;
+      const progress = clamp(elapsed / DURATION_MS, 0, 1);
+      renderFrame(progress);
+
+      if (progress < 1) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        afterBloomEl.classList.add("visible");
+      }
+    }
+
+    function startAnimation() {
+      if (animId) cancelAnimationFrame(animId);
+      afterBloomEl.classList.remove("visible");
+      startTime = null;
+      animId = requestAnimationFrame(tick);
+    }
+
+    replayBtn.addEventListener("click", startAnimation);
+    startAnimation();
+  </script>
+</body>
+</html>

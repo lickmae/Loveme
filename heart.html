@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Love Heart</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .bottom-message {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+      z-index: 10;
+      width: 90%;
+      max-width: 520px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.5s ease, transform 0.5s ease, visibility 0.5s ease;
+    }
+
+    .bottom-message.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .bottom-message p {
+      color: #ff8c3b;
+      font-size: 16px;
+      font-weight: 600;
+      text-shadow: 0 0 12px rgba(255, 69, 0, 0.75);
+      letter-spacing: 0.3px;
+    }
+
+    .click-me-btn {
+      display: inline-block;
+      padding: 10px 24px;
+      background: linear-gradient(135deg, #ff2e00, #ff7324);
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 999px;
+      box-shadow: 0 0 16px rgba(255, 69, 0, 0.65);
+    }
+
+    .controls {
+      position: fixed;
+      right: 16px;
+      top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(18, 18, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 8px 12px;
+      border-radius: 12px;
+      z-index: 10;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: rgba(255, 69, 0, 0.35);
+      border-color: rgba(255, 115, 36, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="heartCanvas"></canvas>
+
+  <div class="controls">
+    <button id="replayBtn" type="button">Replay</button>
+    <button id="speedBtn" type="button">Speed: 1x</button>
+    <button id="pulseBtn" class="active" type="button">Pulse: On</button>
+    <button id="themeBtn" type="button">Theme: Ember</button>
+  </div>
+
+  <div id="bottomMessage" class="bottom-message">
+    <p id="languageCountText"></p>
+    <a href="note.html" class="click-me-btn">Click me</a>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("heartCanvas");
+    const ctx = canvas.getContext("2d");
+    const bottomMessage = document.getElementById("bottomMessage");
+
+    const PHRASES = [
+      "I love you",
+      "Seni seviyorum",
+      "Te amo",
+      "Je t'aime",
+      "Ti amo",
+      "Ich liebe dich",
+      "Я тебя люблю",
+      "사랑해",
+      "愛してる",
+      "Aku cinta kamu",
+      "Anh yêu em",
+      "Kocham cię",
+      "Ik hou van jou",
+      "Eu te amo",
+    ];
+
+    const languageCountText = document.getElementById("languageCountText");
+    languageCountText.textContent = `${PHRASES.length} languages is still not enough to tell you how I really feel`;
+
+    const THEMES = [
+      {
+        name: "Ember",
+        glow: "rgba(255, 55, 0, 0.55)",
+        ambient: "rgba(255, 45, 0, 0.14)",
+        colors: ["#ff1e00", "#ff2e00", "#ff4500", "#ff5a14", "#ff7324", "#ff8c3b", "#d91600", "#a80f00"],
+      },
+      {
+        name: "Rose",
+        glow: "rgba(255, 45, 120, 0.55)",
+        ambient: "rgba(255, 40, 110, 0.14)",
+        colors: ["#ff1e6e", "#ff3b85", "#ff5c9d", "#ff7db5", "#e6195e", "#ff477e", "#c2104b", "#ff94c2"],
+      },
+      {
+        name: "Gold",
+        glow: "rgba(255, 180, 20, 0.55)",
+        ambient: "rgba(255, 175, 0, 0.14)",
+        colors: ["#ffae00", "#ffc124", "#ffd24c", "#ff9500", "#ffe07d", "#e68a00", "#ffbb33", "#cc7700"],
+      },
+      {
+        name: "Neon",
+        glow: "rgba(0, 210, 255, 0.55)",
+        ambient: "rgba(0, 195, 255, 0.14)",
+        colors: ["#00e5ff", "#1ce8ff", "#5cf0ff", "#00b8d4", "#8cf5ff", "#0091ea", "#38ebff", "#006064"],
+      },
+    ];
+
+    let themeIndex = 0;
+    let speedIndex = 0;
+    const SPEEDS = [1, 1.5, 2.5];
+    let pulseEnabled = true;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let points = [];
+    let step = 0;
+    const totalSteps = 80;
+    let lastTime = 0;
+    let accumulator = 0;
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function heartPoint(t, scaleFactor) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y =
+        13 * Math.cos(t) -
+        5 * Math.cos(2 * t) -
+        2 * Math.cos(3 * t) -
+        Math.cos(4 * t);
+      return {
+        x: x * scaleFactor,
+        y: -(y * scaleFactor),
+      };
+    }
+
+    function buildPoints() {
+      const rng = mulberry32(11);
+      const maxCount = PHRASES.length * 14;
+      const baseScale = Math.min(width, height) / 42;
+      const sizes = [11, 12, 13, 15, 17];
+      const theme = THEMES[themeIndex];
+
+      points = [];
+      for (let i = 0; i < maxCount; i++) {
+        const frac = (i / Math.max(1, maxCount - 1)) * Math.PI * 2;
+        const jitterT = (rng() - 0.5) * 0.36;
+        const scaleJitter = 0.68 + rng() * 0.36;
+        const pt = heartPoint(frac + jitterT, baseScale * scaleJitter);
+
+        points.push({
+          x: pt.x,
+          y: pt.y - baseScale * 2.2,
+          phrase: PHRASES[i % PHRASES.length],
+          size: sizes[Math.floor(rng() * sizes.length)],
+          color: theme.colors[i % theme.colors.length],
+        });
+      }
+    }
+
+    function resize() {
+      dpr = window.devicePixelRatio || 1;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildPoints();
+    }
+
+    function render(currentStep) {
+      const theme = THEMES[themeIndex];
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2 - 25;
+
+      const radius = Math.min(width, height) * 0.4;
+      const grad = ctx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius);
+      grad.addColorStop(0, theme.ambient);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      const isDone = currentStep >= totalSteps;
+      bottomMessage.classList.toggle("visible", isDone);
+
+      const progress = Math.min(1, currentStep / totalSteps);
+      const visibleCount = Math.max(12, Math.floor(points.length * progress));
+      const pulse =
+        pulseEnabled && currentStep > totalSteps
+          ? 0.96 + 0.04 * Math.sin(currentStep * 0.25)
+          : 1;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(pulse, pulse);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = theme.glow;
+      ctx.shadowBlur = 10;
+
+      for (let i = 0; i < visibleCount; i++) {
+        const p = points[i];
+        ctx.font = `700 ${p.size}px "Segoe UI", system-ui, sans-serif`;
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.phrase, p.x, p.y);
+      }
+
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+
+      const interval = (step <= totalSteps ? 45 : 90) / SPEEDS[speedIndex];
+      accumulator += dt;
+
+      while (accumulator >= interval) {
+        accumulator -= interval;
+        step += 1;
+      }
+
+      render(step);
+      requestAnimationFrame(loop);
+    }
+
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      step = 0;
+      accumulator = 0;
+      bottomMessage.classList.remove("visible");
+    });
+
+    const speedBtn = document.getElementById("speedBtn");
+    speedBtn.addEventListener("click", () => {
+      speedIndex = (speedIndex + 1) % SPEEDS.length;
+      speedBtn.textContent = `Speed: ${SPEEDS[speedIndex]}x`;
+    });
+
+    const pulseBtn = document.getElementById("pulseBtn");
+    pulseBtn.addEventListener("click", () => {
+      pulseEnabled = !pulseEnabled;
+      pulseBtn.textContent = `Pulse: ${pulseEnabled ? "On" : "Off"}`;
+      pulseBtn.classList.toggle("active", pulseEnabled);
+    });
+
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      themeIndex = (themeIndex + 1) % THEMES.length;
+      themeBtn.textContent = `Theme: ${THEMES[themeIndex].name}`;
+      buildPoints();
+    });
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

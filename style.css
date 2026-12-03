@@ -1,0 +1,184 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #ffe4ec, #ffd3e1, #ffb6c1, #ffe4ec);
+  background-size: 300% 300%;
+  animation: gradientShift 10s ease infinite;
+  font-family: Georgia, "Times New Roman", serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #ffb6c1;
+  border-radius: 28px;
+  padding: 44px 36px;
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 16px 38px rgba(214, 51, 132, 0.16);
+  position: relative;
+  z-index: 1;
+  animation: cardAppear 1s ease-out forwards, cardBob 5s ease-in-out 1s infinite;
+}
+
+.flower-top {
+  color: #ff69b4;
+  font-size: 22px;
+  letter-spacing: 8px;
+  margin-bottom: 18px;
+  animation: flowerPulse 3s ease-in-out infinite;
+}
+
+.flower-bottom {
+  color: #ffb6c1;
+  font-size: 18px;
+  margin-top: 22px;
+  animation: flowerPulse 3s ease-in-out 1.5s infinite;
+}
+
+.message {
+  color: #8a1c52;
+  font-size: 21px;
+  line-height: 1.6;
+  margin-bottom: 30px;
+}
+
+.btn {
+  display: inline-block;
+  background: linear-gradient(135deg, #ff69b4, #d63384);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 17px;
+  padding: 13px 34px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(214, 51, 132, 0.3);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+  animation: btnGlow 2.8s ease-in-out infinite;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  transform: translateY(-4px) scale(1.04);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 32px rgba(255, 105, 180, 0.75), 0 0 22px rgba(214, 51, 132, 0.5);
+}
+
+.btn:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.petal {
+  position: absolute;
+  color: rgba(255, 255, 255, 0.8);
+  user-select: none;
+  pointer-events: none;
+}
+
+.petal-1 {
+  top: 12%;
+  left: 14%;
+  font-size: 36px;
+  animation: floatDrift 7s ease-in-out infinite;
+}
+
+.petal-2 {
+  top: 18%;
+  right: 16%;
+  font-size: 28px;
+  animation: floatDriftReverse 8.5s ease-in-out infinite;
+}
+
+.petal-3 {
+  bottom: 15%;
+  left: 18%;
+  font-size: 30px;
+  animation: floatDriftReverse 7.5s ease-in-out 1s infinite;
+}
+
+.petal-4 {
+  bottom: 12%;
+  right: 14%;
+  font-size: 40px;
+  animation: floatDrift 9s ease-in-out 0.5s infinite;
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes cardAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes flowerPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes btnGlow {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(214, 51, 132, 0.3);
+  }
+  50% {
+    box-shadow: 0 8px 26px rgba(255, 105, 180, 0.55);
+  }
+}
+
+@keyframes floatDrift {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(12px, -18px) rotate(25deg);
+  }
+}
+
+@keyframes floatDriftReverse {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-14px, 16px) rotate(-25deg);
+  }
+}
